@@ -103,9 +103,37 @@ function openModal(type){modal.classList.add('open');if(type==='shop'){
  }else{const won=type==='win';modalContent.innerHTML=`<h2>${won?'Νίκη!':'Προσπάθησε ξανά'}</h2><div style="font-size:58px;margin:8px">${won?'🏆':'🧩'}</div><p>${won?'Η πίστα ολοκληρώθηκε με επιτυχία!':'Δεν πετύχανες τον στόχο εγκαίρως.'}</p><button class="icon-btn" style="width:170px;height:46px;font-size:14px" id="againBtn">${won?'Επόμενη πίστα':'Νέα προσπάθεια'}</button>`;document.getElementById('againBtn').onclick=()=>{if(won)level=Math.min(unlocked,level+1);startLevel();modal.classList.remove('open')};}
 }
 function buy(kind){if(coinCount<25){toast('Δεν έχεις αρκετά νομίσματα',true);return;}coinCount-=25;inventory[kind]=(inventory[kind]||0)+1;updateInventory();toast('Αγοράστηκε!');}
+
+const interstitial=document.getElementById('interstitial');
+function showInterstitial(){
+ const close=document.getElementById('interstitialClose');let left=5;
+ close.disabled=true;close.textContent=left;interstitial.classList.add('open');
+ const timer=setInterval(()=>{left--;close.textContent=left>0?left:'×';if(left<=0){clearInterval(timer);close.disabled=false;}},650);
+}
+closeInterstitial=()=>interstitial.classList.remove('open');
+document.getElementById('interstitialClose').onclick=closeInterstitial;
+document.getElementById('bannerAd').onclick=()=>toast('Sponsor: Gem Adventures');
+
+function purchaseCoins(amount,price){
+ if(!window.AndroidBilling){toast('Αγορά διαθέσιμη στην έκδοση Play Store',true);return;}
+ window.AndroidBilling.purchaseCoins(String(amount),String(price));
+}
+function addPurchasedCoins(amount){coinCount+=amount;coinText();toast(`Προστέθηκαν ${amount} νομίσματα`);}
+window.addPurchasedCoins=addPurchasedCoins;
+
+const originalOpenModal=openModal;
+openModal=function(type){
+ if(type==='shop'){
+  modal.classList.add('open');
+  modalContent.innerHTML=`<h2>Κατάστημα</h2><div class="shop-grid">${[['bomb','💣','Βόμβα'],['hammer','🔨','Σφυρί'],['shuffle','↻','Ανακάτεμα']].map(([k,icon,name])=>`<div class="shop-item"><span class="power-bubble ${k}">${icon}</span><b>${name}</b><button data-buy="${k}">● 25</button></div>`).join('')}</div><hr style="border:0;border-top:1px solid #e8e1ed;margin:14px 0"><h3 style="margin:5px">Πακέτα νομισμάτων</h3><div class="coin-pack-grid"><div class="coin-pack"><div class="coins"><span>●</span><b>500</b></div><button data-coins="500" data-price="1.99">€1.99</button></div><div class="coin-pack"><div class="coins"><span>●</span><b>1.500</b></div><button data-coins="1500" data-price="4.99">€4.99</button></div></div><p class="iap-note">Ασφαλής αγορά μέσω Google Play. Δεν πραγματοποιείται χρέωση σε αυτό το preview.</p>`;
+  modalContent.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>buy(b.dataset.buy));
+  modalContent.querySelectorAll('[data-coins]').forEach(b=>b.onclick=()=>purchaseCoins(+b.dataset.coins,b.dataset.price));
+ }else originalOpenModal(type);
+}
 document.getElementById('modalClose').onclick=()=>modal.classList.remove('open');modal.onclick=e=>{if(e.target===modal)modal.classList.remove('open')};
 document.getElementById('shopBtn').onclick=()=>openModal('shop');document.querySelector('.brand').onclick=()=>openModal('levels');
 document.querySelectorAll('.power').forEach(b=>b.onclick=()=>{const kind=b.dataset.power;if(inventory[kind]<=0){toast('Κάνε αγορά στο κατάστημα',true);openModal('shop');return;}activePower=activePower===kind?null:kind;b.classList.toggle('active',activePower===kind);busy=!!activePower;toast(activePower?'Επίλεξε πλακίδιο':'Ανενεργό')});
-document.getElementById('prevLevel').onclick=()=>{level=Math.max(1,level-1);startLevel()};document.getElementById('nextLevel').onclick=()=>{if(level<unlocked){level++;startLevel()}else toast('Ολοκλήρωσε πρώτα την πίστα')};
+function changeLevel(next){if(next<1)return;if(next>unlocked){toast('Ολοκλήρωσε πρώτα την πίστα');return;}level=next;showInterstitial();setTimeout(()=>{closeInterstitial();startLevel();},3500);}
+document.getElementById('prevLevel').onclick=()=>changeLevel(level-1);document.getElementById('nextLevel').onclick=()=>changeLevel(level+1);
 function startLevel(){goalForLevel(level);savedRun={};score=0;busy=false;activePower=null;selected=null;document.querySelectorAll('.power.active').forEach(x=>x.classList.remove('active'));save();initBoard();}
 startLevel();updateInventory();
