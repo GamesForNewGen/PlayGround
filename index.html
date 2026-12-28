@@ -15,7 +15,7 @@
 (()=>{
   const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
   let W=0,H=0,dpr=1,last=0;
-  const keys={};let pointerX=null;
+  const keys={};let pointerActive=false,pointerOffset=0;
   const state={score:0,lives:3,level:1,running:true,won:false,shake:0,multiplier:1,combo:0};
   let paddle,ball,bricks=[],particles=[],drops=[];
 
@@ -42,13 +42,19 @@
   }
   paddle={x:W/2,y:H-70,w:Math.min(150,W*.22),h:14};makeLevel();
 
-  function launch(){if(ball&&ball.stuck){ball.stuck=false;ball.vx=(pointerX||W/2-paddle.x)*1.2+160*(Math.random()>.5?1:-1);ball.vy=-Math.max(330,Math.min(430,H*.55));}}
+  function launch(){if(ball&&ball.stuck){ball.stuck=false;ball.vx=160*(Math.random()>.5?1:-1);ball.vy=-Math.max(330,Math.min(430,H*.55));}}
   addEventListener('keydown',e=>{keys[e.key]=true;if(e.code==='Space'||e.key===' ')launch();if(state.won&&e.key==='Enter')newGame();});
   addEventListener('keyup',e=>keys[e.key]=false);
-  function pointer(e){pointerX=e.touches?e.touches[0].clientX:e.clientX;if(e.type==='pointerdown'||e.type==='touchstart')launch();}
-  canvas.addEventListener('pointermove',pointer);canvas.addEventListener('pointerdown',pointer);
-  canvas.addEventListener('touchmove',e=>{e.preventPreventDefault();pointer(e)}, {passive:false});
-  canvas.addEventListener('touchstart',pointer,{passive:true});
+  function pointerX(e){return e.touches?e.touches[0].clientX:e.clientX}
+  function pointerDown(e){const x=pointerX(e);pointerOffset=x-paddle.x;pointerActive=true;launch();}
+  function pointerMove(e){if(!pointerActive)return;const x=pointerX(e);paddle.x=x-pointerOffset;}
+  function pointerUp(){pointerActive=false;}
+  canvas.addEventListener('pointerdown',pointerDown);
+  canvas.addEventListener('pointermove',pointerMove);
+  addEventListener('pointerup',pointerUp);
+  canvas.addEventListener('touchstart',pointerDown,{passive:true});
+  canvas.addEventListener('touchmove',e=>{e.preventDefault();pointerMove(e)}, {passive:false});
+  canvas.addEventListener('touchend',pointerUp,{passive:true});
 
   function newGame(){state.score=0;state.lives=3;state.level=1;state.running=true;state.won=false;makeLevel();}
   function burst(x,y,color,n=12){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*180;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5+Math.random()*.5,color});}}
@@ -58,7 +64,6 @@
     const speed=650;
     if(keys.ArrowLeft||keys.a)paddle.x-=speed*dt;
     if(keys.ArrowRight||keys.d)paddle.x+=speed*dt;
-    if(pointerX!=null)paddle.x+=(pointerX-paddle.x)*Math.min(1,dt*12);
     paddle.x=Math.max(paddle.w/2,Math.min(W-paddle.w/2,paddle.x));
 
     if(ball.stuck){ball.x=paddle.x;ball.y=paddle.y-ball.r-4;}
