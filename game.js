@@ -60,9 +60,10 @@ function findMatchesFix(){
 }
 let dragGesture=null;
 boardEl.addEventListener('pointerdown',e=>{
- const cell=e.target.closest('.cell');if(!cell||busy)return;
+ const cell=e.target.closest('.cell');if(!cell)return;
  const r=+cell.dataset.r,c=+cell.dataset.c;
- if(activePower){usePower(activePower,r,c);return;}
+ if(activePower){e.preventDefault();usePower(activePower,r,c);return;}
+ if(busy)return;
  boardEl.setPointerCapture?.(e.pointerId);
  dragGesture={pointerId:e.pointerId,r,c,lastR:r,lastC:c,x:e.clientX,y:e.clientY,swapping:false};
  e.preventDefault();
@@ -108,6 +109,7 @@ async function popMatches(matches,chain=1){
 function wait(ms){return new Promise(r=>setTimeout(r,ms));}
 function usePower(kind,r,c){
  if(inventory[kind]<=0){toast('Δεν έχεις '+({bomb:'βόμβες',hammer:'σφυριά',shuffle:'ανακατέματα'}[kind]),true);return;}
+ busy=true;
  inventory[kind]--;activePower=null;document.querySelectorAll('.power.active').forEach(x=>x.classList.remove('active'));
  if(kind==='bomb'){for(let rr=r-1;rr<=r+1;rr++)for(let cc=c-1;cc<=c+1;cc++)if(board[rr]?.[cc])board[rr][cc]=null;collapse();setTimeout(()=>{busy=false;checkEnd()},500)}
  if(kind==='hammer'){board[r][c]=null;collapse();setTimeout(()=>{busy=false;checkEnd()},500)}
@@ -156,7 +158,15 @@ openModal=function(type){
 }
 document.getElementById('modalClose').onclick=()=>modal.classList.remove('open');modal.onclick=e=>{if(e.target===modal)modal.classList.remove('open')};
 document.getElementById('shopBtn').onclick=()=>openModal('shop');document.querySelector('.brand').onclick=()=>openModal('levels');
-document.querySelectorAll('.power').forEach(b=>b.onclick=()=>{const kind=b.dataset.power;if(inventory[kind]<=0){toast('Κάνε αγορά στο κατάστημα',true);openModal('shop');return;}activePower=activePower===kind?null:kind;b.classList.toggle('active',activePower===kind);busy=!!activePower;toast(activePower?'Επίλεξε πλακίδιο':'Ανενεργό')});
+document.querySelectorAll('.power').forEach(b=>b.onclick=()=>{
+ const kind=b.dataset.power;
+ if(inventory[kind]<=0){toast('Κάνε αγορά στο κατάστημα',true);openModal('shop');return;}
+ if(busy){toast('Περίμενε τη κίνηση');return;}
+ activePower=activePower===kind?null:kind;
+ document.querySelectorAll('.power.active').forEach(x=>x.classList.toggle('active',x===b&&!!activePower));
+ b.classList.toggle('active',!!activePower);
+ toast(activePower?'Επίλεξε πλακίδιο':'Ανενεργό');
+});
 function changeLevel(next){if(next<1)return;if(next>unlocked){toast('Ολοκλήρωσε πρώτα την πίστα');return;}level=next;showInterstitial();setTimeout(()=>{closeInterstitial();startLevel();},3500);}
 document.getElementById('prevLevel').onclick=()=>changeLevel(level-1);document.getElementById('nextLevel').onclick=()=>changeLevel(level+1);
 function startLevel(){goalForLevel(level);savedRun={};score=0;busy=false;activePower=null;document.querySelectorAll('.power.active').forEach(x=>x.classList.remove('active'));save();initBoard();}
