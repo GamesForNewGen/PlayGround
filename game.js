@@ -1,7 +1,7 @@
 const TYPES=['red','blue','green','yellow','purple'];
 const SIZE=8;
 const boardEl=document.getElementById('board');
-let board=[],selected=null,busy=false,score=0,moves=22,level=1,activePower=null;
+let board=[],busy=false,score=0,moves=22,level=1,activePower=null;
 let goals={},coinCount=120;
 let saved=JSON.parse(localStorage.getItem('gemRush')||'{}');
 coinCount=saved.coins??coinCount;
@@ -58,28 +58,33 @@ function findMatchesFix(){
  for(let c=0;c<SIZE;c++){let start=0;for(let r=1;r<=SIZE;r++){if(r<SIZE&&board[r][c]&&board[start][c]&&board[r][c].type===board[start][c].type)continue;let len=r-start;if(len>=3&&board[start][c])for(let k=start;k<r;k++)set.set(`${k}-${c}`,{r:k,c,dir:'col'});start=r;}}
  return set;
 }
-let dragStart=null;
+let dragGesture=null;
 boardEl.addEventListener('pointerdown',e=>{
  const cell=e.target.closest('.cell');if(!cell||busy)return;
  const r=+cell.dataset.r,c=+cell.dataset.c;
  if(activePower){usePower(activePower,r,c);return;}
- dragStart={r,c};
  boardEl.setPointerCapture?.(e.pointerId);
- select(r,c);
+ dragGesture={pointerId:e.pointerId,r,c,lastR:r,lastC:c,x:e.clientX,y:e.clientY,swapping:false};
+ e.preventDefault();
 });
-boardEl.addEventListener('pointerup',e=>{
- if(!dragStart||busy)return;
- const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');
- document.querySelectorAll('.selected').forEach(x=>x.classList.remove('selected'));
- if(!target){dragStart=null;return;}
- const r=+target.dataset.r,c=+target.dataset.c;
- const {r:r1,c:c1}=dragStart;
- dragStart=null;
- if(Math.abs(r-r1)+Math.abs(c-c1)===1)swap(r1,c1,r,c);
+boardEl.addEventListener('pointermove',e=>{
+ if(!dragGesture||dragGesture.pointerId!==e.pointerId||dragGesture.swapping||busy)return;
+ const dx=e.clientX-dragGesture.x,dy=e.clientY-dragGesture.y;
+ const threshold=Math.min(dragGesture.cellSize||80,44);
+ if(Math.max(Math.abs(dx),Math.abs(dy))<threshold)return;
+ const dr=Math.abs(dy)>Math.abs(dx)?Math.sign(dy):0;
+ const dc=dr===0?Math.sign(dx):0;
+ if(!dr&&!dc)return;
+ const r=dragGesture.r,c=dragGesture.c;
+ const nr=r+dr,nc=c+dc;
+ if(nr<0||nr>=SIZE||nc<0||nc>=SIZE)return;
+ dragGesture.swapping=true;
+ swap(r,c,nr,nc).finally(()=>{dragGesture=null;});
+ e.preventDefault();
 });
-boardEl.addEventListener('pointercancel',()=>{dragStart=null;document.querySelectorAll('.selected').forEach(x=>x.classList.remove('selected'));});
-function select(r,c){selected=[r,c];document.querySelectorAll('.selected').forEach(x=>x.classList.remove('selected'));boardEl.children[r*SIZE+c].classList.add('selected');}
-async function swap(r1,c1,r2,c2){busy=true;selected=null;document.querySelectorAll('.selected').forEach(x=>x.classList.remove('selected'));
+boardEl.addEventListener('pointerup',()=>{dragGesture=null;});
+boardEl.addEventListener('pointercancel',()=>{dragGesture=null;});
+async function swap(r1,c1,r2,c2){busy=true;
  [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]];render();await wait(180);
  const matches=findMatchesFix();if(!matches.size){[board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]];render();busy=false;return;}
  moves--;await resolve(matches,r1,c1,r2,c2);busy=false;checkEnd();}
@@ -154,5 +159,5 @@ document.getElementById('shopBtn').onclick=()=>openModal('shop');document.queryS
 document.querySelectorAll('.power').forEach(b=>b.onclick=()=>{const kind=b.dataset.power;if(inventory[kind]<=0){toast('Κάνε αγορά στο κατάστημα',true);openModal('shop');return;}activePower=activePower===kind?null:kind;b.classList.toggle('active',activePower===kind);busy=!!activePower;toast(activePower?'Επίλεξε πλακίδιο':'Ανενεργό')});
 function changeLevel(next){if(next<1)return;if(next>unlocked){toast('Ολοκλήρωσε πρώτα την πίστα');return;}level=next;showInterstitial();setTimeout(()=>{closeInterstitial();startLevel();},3500);}
 document.getElementById('prevLevel').onclick=()=>changeLevel(level-1);document.getElementById('nextLevel').onclick=()=>changeLevel(level+1);
-function startLevel(){goalForLevel(level);savedRun={};score=0;busy=false;activePower=null;selected=null;document.querySelectorAll('.power.active').forEach(x=>x.classList.remove('active'));save();initBoard();}
+function startLevel(){goalForLevel(level);savedRun={};score=0;busy=false;activePower=null;document.querySelectorAll('.power.active').forEach(x=>x.classList.remove('active'));save();initBoard();}
 startLevel();updateInventory();
