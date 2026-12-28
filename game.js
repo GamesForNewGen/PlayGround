@@ -167,7 +167,7 @@ document.querySelectorAll('.power').forEach(b=>b.onclick=()=>{
  b.classList.toggle('active',!!activePower);
  toast(activePower?'Επίλεξε πλακίδιο':'Ανενεργό');
 });
-function changeLevel(next){if(next<1)return;if(next>unlocked){toast('Ολοκλήρωσε πρώτα την πίστα');return;}level=next;showInterstitial();setTimeout(()=>{closeInterstitial();startLevel();},3500);}
+function changeLevel(next){if(next<1)return;if(next>unlocked){toast('Ολοκλήρωσε πρώτα την πίστα');return;}level=next;if(window.AndroidAds)window.AndroidAds.showInterstitial();else showInterstitial();setTimeout(()=>{closeInterstitial();startLevel();},3500);}
 document.getElementById('prevLevel').onclick=()=>changeLevel(level-1);document.getElementById('nextLevel').onclick=()=>changeLevel(level+1);
 function startLevel(){goalForLevel(level);savedRun={};score=0;busy=false;activePower=null;document.querySelectorAll('.power.active').forEach(x=>x.classList.remove('active'));save();initBoard();}
 startLevel();updateInventory();

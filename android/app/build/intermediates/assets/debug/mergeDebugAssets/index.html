@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Gem Rush</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <button class="icon-btn" id="shopBtn" aria-label="Κατάστημα">🛒</button>
+      <div class="brand"><span class="brand-gem">◆</span> GEM RUSH</div>
+      <div class="coins"><span>●</span><b id="coinCount">120</b></div>
+    </header>
+
+    <section class="level-row">
+      <button class="icon-btn level-nav" id="prevLevel" aria-label="Προηγούμενη πίστα">‹</button>
+      <div>
+        <small>ΠΙΣΤΑ</small>
+        <strong id="levelTitle">1</strong>
+      </div>
+      <button class="icon-btn level-nav" id="nextLevel" aria-label="Επόμενη πίστα">›</button>
+    </section>
+
+    <section class="stats-row">
+      <div class="stat-card"><span class="stat-icon moves">↻</span><div><small>ΚΙΝΗΣΕΙΣ</small><b id="moves">22</b></div></div>
+      <div class="stat-card"><span class="stat-icon score">★</span><div><small>ΣΚΟΡ</small><b id="score">0</b></div></div>
+      <div class="goal-card"><small>ΣΤΟΧΟΣ</small><div class="goal-gems" id="goalGems"></div></div>
+    </section>
+
+    <section class="board-wrap">
+      <div class="board" id="board" aria-label="Πίνακας παιχνιδιού"></div>
+      <div class="toast" id="toast"></div>
+    </section>
+
+    <section class="powers">
+      <button class="power" data-power="bomb"><span class="power-bubble bomb">💣</span><b>Βόμβα</b><small id="bombCount">3</small></button>
+      <button class="power" data-power="hammer"><span class="power-bubble hammer">🔨</span><b>Σφυρί</b><small id="hammerCount">3</small></button>
+      <button class="power" data-power="shuffle"><span class="power-bubble shuffle">↻</span><b>Ανακάτεμα</b><small id="shuffleCount">2</small></button>
+    </section>
+
+    <button class="banner-ad" id="bannerAd" aria-label="Χορηγός">
+      <span class="ad-label">ΔΙΑΦΗΜΙΣΗ</span>
+      <span class="ad-icon">◆</span>
+      <span><b>Gem Adventures</b><small>Δοκίμασέ το τώρα</small></span>
+    </button>
+  </main>
+
+  <div class="interstitial" id="interstitial">
+    <section class="interstitial-card">
+      <span class="interstitial-label">ΔΙΑΦΗΜΙΣΗ</span>
+      <div class="interstitial-creative"><b>Gem Adventures<br>✨</b></div>
+      <button class="interstitial-close" id="interstitialClose" disabled>5</button>
+    </section>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <section class="modal-card">
+      <button class="modal-close" id="modalClose">×</button>
+      <div id="modalContent"></div>
+    </section>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
