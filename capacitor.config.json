@@ -1,0 +1,9 @@
+{
+  "appId": "com.neonbreaker.game",
+  "appName": "Neon Breaker",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#060816"
+  }
+}
